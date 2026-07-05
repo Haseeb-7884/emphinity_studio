@@ -106,7 +106,7 @@ export default function Footer() {
           <div className="lg:col-span-3">
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-5 pb-2.5 border-b border-white/10">Our Courses</h4>
             <ul className="space-y-3">
-              {['eBay Business Course (EBC)', 'Etsy Training Program (ETP)', 'eBay Australia Boot Camp', 'Amazon FBA Masterclass', 'Dropshipping Masterclass', 'Etsy Advanced Sellers'].map(c => (
+              {['Graphic design course', 'Etsy Training Program (ETP)', 'eBay Dropshipping course'].map(c => (
                 <li key={c}><Link to="/courses" className="text-slate-400 hover:text-white text-sm transition-colors flex items-center gap-1.5 group">
                   <svg className="w-3 h-3 text-primary-500 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7"/></svg>
                   {c}
