@@ -12,15 +12,48 @@ const NAV = [
   { to: '/admin/settings',     label: 'Settings',           icon: '⚙️' },
 ]
 
+// Reads logo from localStorage — updates instantly when settings are saved
+function SiteLogo({ className }) {
+  const [logoUrl, setLogoUrl] = useState(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('site_settings') || '{}')
+      return s.logo_url || null
+    } catch { return null }
+  })
+
+  useEffect(() => {
+    const sync = () => {
+      try {
+        const s = JSON.parse(localStorage.getItem('site_settings') || '{}')
+        setLogoUrl(s.logo_url || null)
+      } catch {}
+    }
+    // Fires when another tab changes localStorage
+    window.addEventListener('storage', sync)
+    // Fires when same tab saves settings
+    window.addEventListener('settings_changed', sync)
+    // Also poll every 2s as fallback
+    const interval = setInterval(sync, 2000)
+    return () => {
+      window.removeEventListener('storage', sync)
+      window.removeEventListener('settings_changed', sync)
+      clearInterval(interval)
+    }
+  }, [])
+
+  if (logoUrl) {
+    return <img src={logoUrl} alt="Emfinity Studio" className={className} style={{ objectFit: 'contain' }} />
+  }
+  return <Logo className={className} />
+}
+
 export default function AdminLayout() {
   const [sideOpen, setSideOpen] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
     const isLoggedIn = localStorage.getItem('admin_logged_in')
-    if (!isLoggedIn) {
-      navigate('/admin/login')
-    }
+    if (!isLoggedIn) navigate('/admin/login')
   }, [navigate])
 
   const isLoggedIn = localStorage.getItem('admin_logged_in')
@@ -35,13 +68,14 @@ export default function AdminLayout() {
     <div className="min-h-screen flex" style={{ background: '#f9fafb' }}>
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto ${sideOpen ? 'translate-x-0' : '-translate-x-full'}`}
-        style={{ background: '#0D1B2A' }}>
-
-        {/* Logo */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 w-64 flex flex-col transition-transform duration-300 lg:translate-x-0 lg:static lg:z-auto ${sideOpen ? 'translate-x-0' : '-translate-x-full'}`}
+        style={{ background: '#0D1B2A' }}
+      >
+        {/* Logo area */}
         <div className="p-5 flex items-center gap-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ background: 'white', borderRadius: 10, padding: 6 }}>
-            <Logo className="w-8 h-8" />
+          <div style={{ background: 'white', borderRadius: 10, padding: 6, flexShrink: 0, width: 44, height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <SiteLogo className="w-8 h-8" />
           </div>
           <div>
             <div style={{ color: 'white', fontWeight: 700, fontSize: 14 }}>Emfinity Studio</div>
@@ -49,7 +83,7 @@ export default function AdminLayout() {
           </div>
         </div>
 
-        {/* Nav */}
+        {/* Nav links */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
           {NAV.map(item => (
             <NavLink
@@ -59,9 +93,7 @@ export default function AdminLayout() {
               onClick={() => setSideOpen(false)}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-                  isActive
-                    ? 'bg-blue-600 text-white'
-                    : 'text-blue-200 hover:text-white'
+                  isActive ? 'text-white' : 'text-blue-200 hover:text-white hover:bg-white/10'
                 }`
               }
               style={({ isActive }) => ({
@@ -74,22 +106,23 @@ export default function AdminLayout() {
           ))}
         </nav>
 
-        {/* Footer */}
+        {/* User + signout */}
         <div className="p-4" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <div className="flex items-center gap-3 mb-3">
-            <div style={{ width: 32, height: 32, background: '#1565C0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: 14 }}>
+            <div style={{ width: 32, height: 32, background: '#1565C0', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
               A
             </div>
-            <div>
-              <div style={{ color: 'white', fontSize: 12, fontWeight: 500 }}>admin@emfinitystudio.com</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: 'white', fontSize: 11, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                admin@emfinitystudio.com
+              </div>
               <div style={{ color: '#93c5fd', fontSize: 11 }}>Administrator</div>
             </div>
           </div>
           <button
             onClick={handleSignOut}
-            style={{ width: '100%', textAlign: 'left', padding: '8px 16px', borderRadius: 12, color: '#93c5fd', fontSize: 14, background: 'transparent', border: 'none', cursor: 'pointer' }}
-            onMouseOver={e => e.target.style.background = 'rgba(255,255,255,0.1)'}
-            onMouseOut={e => e.target.style.background = 'transparent'}
+            className="w-full text-left px-4 py-2 rounded-xl text-sm text-blue-200 hover:text-white hover:bg-white/10 transition-colors"
+            style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}
           >
             🚪 Sign Out
           </button>
@@ -107,8 +140,6 @@ export default function AdminLayout() {
 
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0">
-
-        {/* Header */}
         <header
           className="px-6 py-4 flex items-center justify-between sticky top-0 z-30"
           style={{ background: 'white', borderBottom: '1px solid #e5e7eb' }}
@@ -138,7 +169,6 @@ export default function AdminLayout() {
           </a>
         </header>
 
-        {/* Page content */}
         <main className="flex-1 p-6 overflow-y-auto">
           <Outlet />
         </main>

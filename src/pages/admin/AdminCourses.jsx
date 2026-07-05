@@ -3,120 +3,181 @@ import { supabase } from '../../lib/supabase.js'
 
 const EMPTY = { title:'', description:'', price:'', duration:'', level:'Beginner', category:'eBay', image_url:'', visible:true }
 
-const S = `
-  .lbl { display:block; font-size:.8125rem; font-weight:500; color:#0D1B2A; margin-bottom:.375rem }
-  .inp { width:100%; padding:.625rem .875rem; border:1px solid #dbeafe; border-radius:.75rem; font-size:.875rem; outline:none }
-  .inp:focus { box-shadow:0 0 0 3px rgba(21,101,192,.15); border-color:#93c5fd }
-`
+function ConfirmModal({ message, onConfirm, onCancel }) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background:'rgba(0,0,0,0.5)' }}>
+      <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full">
+        <div className="text-4xl text-center mb-3">🗑️</div>
+        <h3 className="font-bold text-navy text-center text-lg mb-2">Delete Course</h3>
+        <p className="text-gray-500 text-sm text-center mb-6">{message}</p>
+        <div className="flex gap-3">
+          <button onClick={onCancel} className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
+          <button onClick={onConfirm} className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-colors">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const INP = "w-full px-4 py-2.5 border border-primary-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
 
 export default function AdminCourses() {
-  const [courses, setCourses] = useState([])
-  const [form,    setForm]    = useState(EMPTY)
-  const [editing, setEditing] = useState(null)
-  const [show,    setShow]    = useState(false)
-  const [saving,  setSaving]  = useState(false)
-  const [loading, setLoading] = useState(true)
+  const [courses,   setCourses]   = useState([])
+  const [form,      setForm]      = useState(EMPTY)
+  const [editing,   setEditing]   = useState(null)
+  const [showForm,  setShowForm]  = useState(false)
+  const [saving,    setSaving]    = useState(false)
+  const [loading,   setLoading]   = useState(true)
+  const [confirmId, setConfirmId] = useState(null)
 
   const load = async () => {
-    const { data } = await supabase.from('courses').select('*').order('created_at', { ascending:false })
-    if (data) setCourses(data); setLoading(false)
+    setLoading(true)
+    const { data, error } = await supabase.from('courses').select('*').order('created_at', { ascending: false })
+    if (data) setCourses(data)
+    if (error) console.error(error)
+    setLoading(false)
   }
   useEffect(() => { load() }, [])
 
   const ch = e => setForm(f => ({ ...f, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
-  const openNew  = () => { setEditing(null); setForm(EMPTY); setShow(true) }
-  const openEdit = c => { setEditing(c.id); setForm({ ...c }); setShow(true) }
-  const cancel   = () => { setShow(false); setEditing(null) }
+  const openNew  = () => { setEditing(null); setForm(EMPTY); setShowForm(true) }
+  const openEdit = c => { setEditing(c.id); setForm({ ...c }); setShowForm(true) }
+  const cancel   = () => { setShowForm(false); setEditing(null); setForm(EMPTY) }
 
   const save = async e => {
-    e.preventDefault(); setSaving(true)
-    const p = { ...form, price: parseFloat(form.price) || 0 }
-    if (editing) await supabase.from('courses').update(p).eq('id', editing)
-    else          await supabase.from('courses').insert(p)
-    await load(); cancel(); setSaving(false)
+    e.preventDefault()
+    setSaving(true)
+    const payload = { ...form, price: parseFloat(form.price) || 0 }
+    if (!editing) delete payload.id
+    let error
+    if (editing) ({ error } = await supabase.from('courses').update(payload).eq('id', editing))
+    else         ({ error } = await supabase.from('courses').insert(payload))
+    if (error) { console.error(error); alert('Error: ' + error.message) }
+    else { await load(); cancel() }
+    setSaving(false)
   }
 
-  const del = async id => {
-    if (!confirm('Delete this course?')) return
-    await supabase.from('courses').delete().eq('id', id); await load()
+  const doDelete = async () => {
+    const { error } = await supabase.from('courses').delete().eq('id', confirmId)
+    if (error) alert('Error: ' + error.message)
+    else setCourses(prev => prev.filter(c => c.id !== confirmId))
+    setConfirmId(null)
   }
 
   const toggleVis = async c => {
-    await supabase.from('courses').update({ visible: !c.visible }).eq('id', c.id); await load()
+    await supabase.from('courses').update({ visible: !c.visible }).eq('id', c.id)
+    setCourses(prev => prev.map(r => r.id === c.id ? { ...r, visible: !c.visible } : r))
   }
 
   return (
     <div>
-      <style>{S}</style>
+      {confirmId && (
+        <ConfirmModal
+          message="Are you sure you want to delete this course? This cannot be undone."
+          onConfirm={doDelete}
+          onCancel={() => setConfirmId(null)}
+        />
+      )}
+
       <div className="flex items-center justify-between mb-6">
-        <div><h1 className="text-2xl font-bold text-navy mb-1">Courses</h1><p className="text-gray-500 text-sm">{courses.length} courses</p></div>
+        <div>
+          <h1 className="text-2xl font-bold text-navy mb-1">Courses</h1>
+          <p className="text-gray-500 text-sm">{courses.length} course{courses.length !== 1 ? 's' : ''}</p>
+        </div>
         <button onClick={openNew} className="btn-primary">+ Add Course</button>
       </div>
 
-      {show && (
-        <div className="card p-6 mb-6">
-          <h2 className="text-lg font-bold text-navy mb-5">{editing ? 'Edit' : 'New'} Course</h2>
+      {showForm && (
+        <div className="card p-6 mb-6 border-2 border-primary-100">
+          <h2 className="text-lg font-bold text-navy mb-5">{editing ? '✏️ Edit' : '➕ New'} Course</h2>
           <form onSubmit={save} className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
-              <div><label className="lbl">Title *</label><input name="title" required value={form.title} onChange={ch} className="inp" placeholder="Course title"/></div>
               <div>
-                <label className="lbl">Category</label>
-                <select name="category" value={form.category} onChange={ch} className="inp">
+                <label className="block text-sm font-medium text-navy mb-1.5">Title *</label>
+                <input name="title" required value={form.title} onChange={ch} className={INP} placeholder="Course title"/>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-navy mb-1.5">Category</label>
+                <select name="category" value={form.category} onChange={ch} className={INP}>
                   {['eBay','Etsy','Amazon','Dropshipping'].map(c => <option key={c}>{c}</option>)}
                 </select>
               </div>
-              <div><label className="lbl">Price (PKR)</label><input name="price" type="number" value={form.price} onChange={ch} className="inp" placeholder="25000"/></div>
-              <div><label className="lbl">Duration</label><input name="duration" value={form.duration} onChange={ch} className="inp" placeholder="8 Weeks"/></div>
               <div>
-                <label className="lbl">Level</label>
-                <select name="level" value={form.level} onChange={ch} className="inp">
+                <label className="block text-sm font-medium text-navy mb-1.5">Price (PKR)</label>
+                <input name="price" type="number" value={form.price} onChange={ch} className={INP} placeholder="25000"/>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-navy mb-1.5">Duration</label>
+                <input name="duration" value={form.duration} onChange={ch} className={INP} placeholder="8 Weeks"/>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-navy mb-1.5">Level</label>
+                <select name="level" value={form.level} onChange={ch} className={INP}>
                   {['Beginner','Intermediate','Advanced'].map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
-              <div><label className="lbl">Image URL</label><input name="image_url" value={form.image_url} onChange={ch} className="inp" placeholder="https://..."/></div>
+              <div>
+                <label className="block text-sm font-medium text-navy mb-1.5">Image URL</label>
+                <input name="image_url" value={form.image_url} onChange={ch} className={INP} placeholder="https://..."/>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-navy mb-1.5">Description</label>
+                <textarea name="description" rows={3} value={form.description} onChange={ch} className={INP + ' resize-none'}/>
+              </div>
             </div>
-            <div><label className="lbl">Description</label><textarea name="description" rows={3} value={form.description} onChange={ch} className="inp resize-none"/></div>
             <div className="flex items-center gap-2">
               <input type="checkbox" name="visible" id="cv" checked={form.visible} onChange={ch} className="w-4 h-4 accent-primary-600"/>
               <label htmlFor="cv" className="text-sm font-medium text-navy">Visible on site</label>
             </div>
-            <div className="flex gap-3">
-              <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Saving…' : 'Save Course'}</button>
+            <div className="flex gap-3 pt-2">
+              <button type="submit" disabled={saving} className="btn-primary">
+                {saving ? '⏳ Saving...' : editing ? '💾 Update Course' : '➕ Add Course'}
+              </button>
               <button type="button" onClick={cancel} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50">Cancel</button>
             </div>
           </form>
         </div>
       )}
 
-      {loading ? <div className="text-center py-12 text-gray-400">Loading…</div> : (
+      {loading ? (
+        <div className="text-center py-12 text-gray-400"><div className="text-3xl mb-2">⏳</div>Loading courses...</div>
+      ) : (
         <div className="card overflow-hidden">
           <table className="w-full">
-            <thead><tr className="border-b border-gray-100 bg-gray-50">
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Course</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Category</th>
-              <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">Price</th>
-              <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Visible</th>
-              <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
-            </tr></thead>
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50">
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Course</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden md:table-cell">Category</th>
+                <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase hidden sm:table-cell">Price</th>
+                <th className="text-center px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Visible</th>
+                <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
+              </tr>
+            </thead>
             <tbody className="divide-y divide-gray-100">
-              {courses.map(c => (
-                <tr key={c.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3"><div className="font-medium text-navy text-sm">{c.title}</div><div className="text-gray-400 text-xs line-clamp-1 mt-0.5">{c.description}</div></td>
-                  <td className="px-4 py-3 hidden md:table-cell"><span className="badge bg-primary-50 text-primary-700">{c.category}</span></td>
+              {courses.length === 0 ? (
+                <tr><td colSpan={5} className="text-center py-12 text-gray-400">No courses yet. Add your first one!</td></tr>
+              ) : courses.map(c => (
+                <tr key={c.id} className="hover:bg-gray-50 transition-colors">
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-navy text-sm">{c.title}</div>
+                    <div className="text-gray-400 text-xs line-clamp-1 mt-0.5">{c.description}</div>
+                  </td>
+                  <td className="px-4 py-3 hidden md:table-cell">
+                    <span className="text-xs font-semibold bg-primary-50 text-primary-700 px-2.5 py-1 rounded-full">{c.category}</span>
+                  </td>
                   <td className="px-4 py-3 text-sm text-gray-600 hidden sm:table-cell">PKR {Number(c.price).toLocaleString()}</td>
                   <td className="px-4 py-3 text-center">
                     <button onClick={() => toggleVis(c)}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto text-sm font-bold ${c.visible ? 'bg-primary-100 text-primary-600' : 'bg-gray-100 text-gray-400'}`}>
+                      className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto text-sm font-bold transition-colors ${c.visible ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
                       {c.visible ? '✓' : '✗'}
                     </button>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => openEdit(c)} className="text-primary-600 hover:text-primary-800 text-sm font-medium mr-3">Edit</button>
-                    <button onClick={() => del(c.id)}    className="text-red-500 hover:text-red-700 text-sm font-medium">Delete</button>
+                    <button onClick={() => openEdit(c)} className="text-primary-600 hover:text-primary-800 text-sm font-semibold mr-3 transition-colors">✏️ Edit</button>
+                    <button onClick={() => setConfirmId(c.id)} className="text-red-500 hover:text-red-700 text-sm font-semibold transition-colors">🗑️ Delete</button>
                   </td>
                 </tr>
               ))}
-              {courses.length === 0 && <tr><td colSpan={5} className="text-center py-12 text-gray-400">No courses yet.</td></tr>}
             </tbody>
           </table>
         </div>

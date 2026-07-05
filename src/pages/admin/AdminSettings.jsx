@@ -129,6 +129,7 @@ export default function AdminSettings() {
 
     // Update localStorage cache
     localStorage.setItem('site_settings', JSON.stringify(settings))
+    window.dispatchEvent(new CustomEvent('settings_changed'))
 
     setSaving(false)
     setSaved(true)
