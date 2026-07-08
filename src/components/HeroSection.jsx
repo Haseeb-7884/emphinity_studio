@@ -178,7 +178,7 @@ export default function HeroSection() {
 
               {/* Mini stat badges below form */}
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                {[['4,500+', 'Students'], ['8+', 'Years'], ['200+', 'Cities']].map(([val, lbl]) => (
+                {[['10+', 'Students'], ['4+', 'Years'], ['30+', 'Clients']].map(([val, lbl]) => (
                   <div key={lbl} className="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl py-3">
                     <div className="text-white font-extrabold text-base">{val}</div>
                     <div className="text-primary-300 text-xs">{lbl}</div>
@@ -196,10 +196,10 @@ export default function HeroSection() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             {[
-              ['4,500+', 'Students Trained'],
-              ['8+', 'Years Experience'],
-              ['890+', 'Success Stories'],
-              ['200+', 'Cities Covered'],
+              ['10+', 'Students Trained'],
+              ['4+', 'Years Experience'],
+              ['10+', 'Success Stories'],
+              ['30+', 'Clients Covered'],
             ].map(([val, lbl]) => (
               <div key={lbl} className="py-1">
                 <div className="text-xl font-extrabold text-white">{val}</div>
