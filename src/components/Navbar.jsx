@@ -25,8 +25,8 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const phone    = settings.whatsapp_number || '+92 300 123 4567'
-  const email    = settings.contact_email   || 'info@emfinitystudio.com'
+  const phone    = settings.whatsapp_number || '+92 313 613 2679'
+  const email    = settings.contact_email   || 'hassnigraphics45@gmail.com'
   const waNum    = phone.replace(/\D/g, '')
 
   useEffect(() => {

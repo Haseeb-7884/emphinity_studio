@@ -19,7 +19,7 @@ const SOCIALS = [
 
 export default function Footer() {
   const { settings } = useSiteData()
-  const waNum = (settings.whatsapp_number || '923001234567').replace(/\D/g, '')
+  const waNum = (settings.whatsapp_number || '923136132679').replace(/\D/g, '')
   const socialHrefs = [
     settings.facebook_url  || '#',
     settings.youtube_url   || '#',
@@ -34,7 +34,7 @@ export default function Footer() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div>
               <h3 className="text-xl font-extrabold text-white mb-1">Ready to Start Earning in Dollars?</h3>
-              <p className="text-primary-200 text-sm">Join 500+ happy clients who built successful eCommerce businesses with us.</p>
+              <p className="text-primary-200 text-sm">Join 10+ happy clients who built successful eCommerce businesses with us.</p>
             </div>
             <div className="flex gap-3 flex-shrink-0">
               <Link to="/courses" className="bg-white text-primary-700 font-bold text-sm px-6 py-2.5 rounded-full hover:bg-primary-50 transition-colors">View Courses</Link>
@@ -70,17 +70,17 @@ export default function Footer() {
               ))}
             </div>
             <div className="space-y-2.5">
-              <a href={`tel:${settings.whatsapp_number || '+923001234567'}`} className="flex items-center gap-2.5 text-slate-400 hover:text-white text-sm transition-colors">
+              <a href={`tel:${settings.whatsapp_number || '+923136132679'}`} className="flex items-center gap-2.5 text-slate-400 hover:text-white text-sm transition-colors">
                 <span className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
                 </span>
-                {settings.whatsapp_number || '+92 300 123 4567'}
+                {settings.whatsapp_number || '+92 313 613 2679'}
               </a>
-              <a href={`mailto:${settings.contact_email || 'info@emfinitystudio.com'}`} className="flex items-center gap-2.5 text-slate-400 hover:text-white text-sm transition-colors">
+              <a href={`mailto:${settings.contact_email || 'hassnigraphics45@gmail.com'}`} className="flex items-center gap-2.5 text-slate-400 hover:text-white text-sm transition-colors">
                 <span className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                 </span>
-                {settings.contact_email || 'info@emfinitystudio.com'}
+                {settings.contact_email || 'hassnigraphics45@gmail.com'}
               </a>
               <div className="flex items-center gap-2.5 text-slate-400 text-sm">
                 <span className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center flex-shrink-0">
