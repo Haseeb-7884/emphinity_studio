@@ -123,7 +123,7 @@ export default function Footer() {
               <button className="w-full bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors">Subscribe Now</button>
             </div>
             <div className="grid grid-cols-2 gap-2 mt-5">
-              {[['500+','Happy Clients'],['4','eBay Stores'],['20','Projects Done'],['UK & USA','Markets']].map(([val, lbl]) => (
+              {[['10+','Happy Clients'],['4','eBay Stores'],['20','Projects Done'],['UK & USA','Markets']].map(([val, lbl]) => (
                 <div key={lbl} className="bg-white/8 rounded-xl p-3 text-center">
                   <div className="text-white font-extrabold text-base">{val}</div>
                   <div className="text-slate-500 text-xs mt-0.5">{lbl}</div>
