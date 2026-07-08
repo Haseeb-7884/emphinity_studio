@@ -20,7 +20,7 @@ export default function AboutPage() {
       <div className="bg-gradient-dark text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <p className="text-primary-400 font-semibold text-sm uppercase tracking-widest mb-3">Our Story</p>
-          <h1 className="text-4xl md:text-5xl font-bold mb-6">About Infinity Studio</h1>
+          <h1 className="text-4xl md:text-5xl font-bold mb-6">About Emfinity Studio</h1>
           <p className="text-blue-200 text-lg max-w-2xl mx-auto leading-relaxed">
             We started with one mission: to help every Pakistani with internet access build a sustainable online income by selling on eBay, Etsy, and beyond.
           </p>
