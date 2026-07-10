@@ -10,6 +10,7 @@ export function SiteDataProvider({ children }) {
   const [testimonials,      setTestimonials]      = useState([])
   const [articles,          setArticles]          = useState([])
   const [faqs,              setFaqs]              = useState([])
+  const [categories,        setCategories]        = useState([])
   const [loading,           setLoading]           = useState(true)
 
   const loadSectionVisibility = async () => {
@@ -32,18 +33,21 @@ export function SiteDataProvider({ children }) {
     }
   }
 
-  // Load ALL courses (visible + hidden) so CoursesPage always reflects latest
   const loadCourses = async () => {
-    const { data } = await supabase
-      .from('courses')
-      .select('*')
-      .eq('visible', true)
-      .order('created_at')
+    const { data } = await supabase.from('courses').select('*').eq('visible', true).order('created_at')
     if (data) setCourses(data)
   }
 
+  const loadCategories = async () => {
+    const { data } = await supabase.from('categories').select('*').order('created_at')
+    if (data) {
+      setCategories(data)
+      localStorage.setItem('course_categories', JSON.stringify(data.filter(c => c.type === 'courses' || c.type === 'both').map(c => c.name)))
+      localStorage.setItem('article_categories', JSON.stringify(data.filter(c => c.type === 'articles' || c.type === 'both').map(c => c.name)))
+    }
+  }
+
   async function loadAll() {
-    // Instant render from localStorage cache
     try {
       const cv = localStorage.getItem('section_visibility')
       const cs = localStorage.getItem('site_settings')
@@ -57,9 +61,7 @@ export function SiteDataProvider({ children }) {
       supabase.from('faqs').select('*').order('order_index'),
     ])
 
-    await loadSettings()
-    await loadSectionVisibility()
-    await loadCourses()
+    await Promise.all([loadSettings(), loadSectionVisibility(), loadCourses(), loadCategories()])
 
     if (tRes.data) setTestimonials(tRes.data)
     if (aRes.data) setArticles(aRes.data)
@@ -70,34 +72,22 @@ export function SiteDataProvider({ children }) {
   useEffect(() => {
     loadAll()
 
-    // Real-time: courses table — reload whenever any course changes
-    const coursesChannel = supabase
-      .channel('realtime_courses')
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'courses' },
-        async () => { await loadCourses() }
-      )
+    const coursesChannel = supabase.channel('rt_courses')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, loadCourses)
       .subscribe()
 
-    // Real-time: section_visibility
-    const visChannel = supabase
-      .channel('realtime_section_vis')
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'section_visibility' },
-        async () => { await loadSectionVisibility() }
-      )
+    const catsChannel = supabase.channel('rt_categories')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, loadCategories)
       .subscribe()
 
-    // Real-time: site_settings
-    const settingsChannel = supabase
-      .channel('realtime_settings')
-      .on('postgres_changes',
-        { event: '*', schema: 'public', table: 'site_settings' },
-        async () => { await loadSettings() }
-      )
+    const visChannel = supabase.channel('rt_section_vis')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'section_visibility' }, loadSectionVisibility)
       .subscribe()
 
-    // Instant visibility toggle from admin (same tab)
+    const settingsChannel = supabase.channel('rt_settings')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, loadSettings)
+      .subscribe()
+
     const handleVisChange = e => {
       const { section_key, is_visible } = e.detail
       setSectionVisibility(prev => {
@@ -110,6 +100,7 @@ export function SiteDataProvider({ children }) {
 
     return () => {
       supabase.removeChannel(coursesChannel)
+      supabase.removeChannel(catsChannel)
       supabase.removeChannel(visChannel)
       supabase.removeChannel(settingsChannel)
       window.removeEventListener('section_visibility_changed', handleVisChange)
@@ -117,16 +108,7 @@ export function SiteDataProvider({ children }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{
-      settings,
-      sectionVisibility,
-      courses,
-      testimonials,
-      articles,
-      faqs,
-      loading,
-      reload: loadAll,
-    }}>
+    <Ctx.Provider value={{ settings, sectionVisibility, courses, testimonials, articles, faqs, categories, loading, reload: loadAll }}>
       {children}
     </Ctx.Provider>
   )

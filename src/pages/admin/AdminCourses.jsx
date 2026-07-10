@@ -3,7 +3,6 @@ import { supabase } from '../../lib/supabase.js'
 
 const EMPTY = { title:'', description:'', price:'', duration:'', level:'Beginner', category:'', image_url:'', visible:true }
 const INP = "w-full px-4 py-2.5 border border-primary-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
-const DEFAULT_CATS = ['eBay','Etsy','Amazon','Dropshipping']
 
 function ConfirmModal({ message, onConfirm, onCancel }) {
   return (
@@ -23,6 +22,7 @@ function ConfirmModal({ message, onConfirm, onCancel }) {
 
 export default function AdminCourses() {
   const [courses,    setCourses]    = useState([])
+  const [categories, setCategories] = useState([])
   const [form,       setForm]       = useState(EMPTY)
   const [editing,    setEditing]    = useState(null)
   const [showForm,   setShowForm]   = useState(false)
@@ -30,53 +30,43 @@ export default function AdminCourses() {
   const [loading,    setLoading]    = useState(true)
   const [confirmId,  setConfirmId]  = useState(null)
 
-  // Dynamic categories — built from existing courses + defaults
-  const [categories,    setCategories]    = useState(DEFAULT_CATS)
-  const [newCat,        setNewCat]        = useState('')
-  const [showCatInput,  setShowCatInput]  = useState(false)
+  const loadCategories = async () => {
+    const { data } = await supabase.from('categories').select('*').in('type', ['courses','both']).order('created_at')
+    if (data) setCategories(data.map(c => c.name))
+  }
 
   const load = async () => {
     setLoading(true)
     const { data, error } = await supabase.from('courses').select('*').order('created_at', { ascending: false })
-    if (data) {
-      setCourses(data)
-      // Build dynamic category list from existing courses
-      const dbCats = [...new Set(data.map(c => c.category).filter(Boolean))]
-      const merged  = [...new Set([...DEFAULT_CATS, ...dbCats])]
-      setCategories(merged)
-      // Set default category for new form if empty
-      setForm(f => f.category ? f : { ...f, category: merged[0] || 'eBay' })
-    }
+    if (data) setCourses(data)
     if (error) console.error(error)
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [])
+  useEffect(() => {
+    load()
+    loadCategories()
+    // Listen for category changes
+    window.addEventListener('categories_changed', loadCategories)
+    return () => window.removeEventListener('categories_changed', loadCategories)
+  }, [])
 
-  const ch = e => setForm(f => ({
-    ...f,
-    [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value
-  }))
+  const ch = e => setForm(f => ({ ...f, [e.target.name]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
 
   const openNew = () => {
     setEditing(null)
-    setForm({ ...EMPTY, category: categories[0] || 'eBay' })
+    setForm({ ...EMPTY, category: categories[0] || '' })
     setShowForm(true)
     window.scrollTo(0, 0)
   }
 
   const openEdit = c => {
     setEditing(c.id)
-    // Only pick editable fields — exclude DB-managed fields
     setForm({
-      title:       c.title       || '',
-      description: c.description || '',
-      price:       c.price       || '',
-      duration:    c.duration    || '',
-      level:       c.level       || 'Beginner',
-      category:    c.category    || categories[0] || 'eBay',
-      image_url:   c.image_url   || '',
-      visible:     c.visible     ?? true,
+      title: c.title || '', description: c.description || '',
+      price: c.price || '', duration: c.duration || '',
+      level: c.level || 'Beginner', category: c.category || categories[0] || '',
+      image_url: c.image_url || '', visible: c.visible ?? true,
     })
     setShowForm(true)
     window.scrollTo(0, 0)
@@ -84,49 +74,20 @@ export default function AdminCourses() {
 
   const cancel = () => { setShowForm(false); setEditing(null); setForm(EMPTY) }
 
-  const addCategory = () => {
-    const trimmed = newCat.trim()
-    if (!trimmed || categories.includes(trimmed)) { setNewCat(''); setShowCatInput(false); return }
-    const updated = [...categories, trimmed]
-    setCategories(updated)
-    setForm(f => ({ ...f, category: trimmed }))
-    setNewCat('')
-    setShowCatInput(false)
-    // Persist to localStorage so CoursesPage picks it up
-    localStorage.setItem('course_categories', JSON.stringify(updated))
-    window.dispatchEvent(new CustomEvent('categories_changed', { detail: updated }))
-  }
-
   const save = async e => {
     e.preventDefault()
     setSaving(true)
-
-    // Only send the fields the DB expects — never send id/created_at on insert
     const payload = {
-      title:       form.title,
-      description: form.description,
-      price:       parseFloat(form.price) || 0,
-      duration:    form.duration,
-      level:       form.level,
-      category:    form.category,
-      image_url:   form.image_url,
-      visible:     form.visible,
+      title: form.title, description: form.description,
+      price: parseFloat(form.price) || 0, duration: form.duration,
+      level: form.level, category: form.category,
+      image_url: form.image_url, visible: form.visible,
     }
-
     let error
-    if (editing) {
-      ;({ error } = await supabase.from('courses').update(payload).eq('id', editing))
-    } else {
-      ;({ error } = await supabase.from('courses').insert(payload))
-    }
-
-    if (error) {
-      console.error('Save error:', error)
-      alert('Error saving course: ' + error.message)
-    } else {
-      await load()
-      cancel()
-    }
+    if (editing) ({ error } = await supabase.from('courses').update(payload).eq('id', editing))
+    else         ({ error } = await supabase.from('courses').insert(payload))
+    if (error) { console.error(error); alert('Error: ' + error.message) }
+    else { await load(); cancel() }
     setSaving(false)
   }
 
@@ -144,57 +105,21 @@ export default function AdminCourses() {
 
   return (
     <div>
-      {confirmId && (
-        <ConfirmModal
-          message="Are you sure you want to delete this course? This cannot be undone."
-          onConfirm={doDelete}
-          onCancel={() => setConfirmId(null)}
-        />
-      )}
+      {confirmId && <ConfirmModal message="Are you sure you want to delete this course?" onConfirm={doDelete} onCancel={() => setConfirmId(null)} />}
 
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-navy mb-1">Courses</h1>
           <p className="text-gray-500 text-sm">{courses.length} course{courses.length !== 1 ? 's' : ''}</p>
         </div>
-        <button onClick={openNew} className="btn-primary">+ Add Course</button>
+        <div className="flex gap-3">
+          <a href="/admin/categories" className="px-4 py-2.5 rounded-full border border-primary-200 text-sm font-semibold text-primary-600 hover:bg-primary-50 transition-colors">
+            📂 Manage Categories
+          </a>
+          <button onClick={openNew} className="btn-primary">+ Add Course</button>
+        </div>
       </div>
 
-      {/* Category manager */}
-      <div className="card p-4 mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold text-navy text-sm">📂 Course Categories</h3>
-          <button onClick={() => setShowCatInput(v => !v)}
-            className="text-xs font-semibold text-primary-600 hover:text-primary-800 transition-colors">
-            + Add Category
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {categories.map(cat => (
-            <span key={cat} className="bg-primary-50 text-primary-700 text-xs font-semibold px-3 py-1.5 rounded-full border border-primary-100">
-              {cat}
-            </span>
-          ))}
-        </div>
-        {showCatInput && (
-          <div className="flex gap-2 mt-2">
-            <input
-              type="text"
-              value={newCat}
-              onChange={e => setNewCat(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && (e.preventDefault(), addCategory())}
-              placeholder="New category name..."
-              className={INP + ' flex-1'}
-              autoFocus
-            />
-            <button onClick={addCategory} className="btn-primary text-xs px-4 py-2">Add</button>
-            <button onClick={() => { setShowCatInput(false); setNewCat('') }}
-              className="px-4 py-2 rounded-xl border border-gray-200 text-xs text-gray-500 hover:bg-gray-50">Cancel</button>
-          </div>
-        )}
-      </div>
-
-      {/* Form */}
       {showForm && (
         <div className="card p-6 mb-6 border-2 border-primary-100">
           <h2 className="text-lg font-bold text-navy mb-5">{editing ? '✏️ Edit' : '➕ New'} Course</h2>
@@ -207,7 +132,10 @@ export default function AdminCourses() {
               <div>
                 <label className="block text-sm font-medium text-navy mb-1.5">Category</label>
                 <select name="category" value={form.category} onChange={ch} className={INP}>
-                  {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                  {categories.length === 0
+                    ? <option value="">No categories — add from Categories page</option>
+                    : categories.map(c => <option key={c} value={c}>{c}</option>)
+                  }
                 </select>
               </div>
               <div>
@@ -241,15 +169,12 @@ export default function AdminCourses() {
               <button type="submit" disabled={saving} className="btn-primary">
                 {saving ? '⏳ Saving...' : editing ? '💾 Update Course' : '➕ Add Course'}
               </button>
-              <button type="button" onClick={cancel} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-                Cancel
-              </button>
+              <button type="button" onClick={cancel} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>
             </div>
           </form>
         </div>
       )}
 
-      {/* Table */}
       {loading ? (
         <div className="text-center py-12 text-gray-400"><div className="text-3xl mb-2">⏳</div>Loading courses...</div>
       ) : (
@@ -266,7 +191,7 @@ export default function AdminCourses() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {courses.length === 0 ? (
-                <tr><td colSpan={5} className="text-center py-12 text-gray-400">No courses yet. Add your first one!</td></tr>
+                <tr><td colSpan={5} className="text-center py-12 text-gray-400">No courses yet.</td></tr>
               ) : courses.map(c => (
                 <tr key={c.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3">
@@ -276,12 +201,9 @@ export default function AdminCourses() {
                   <td className="px-4 py-3 hidden md:table-cell">
                     <span className="text-xs font-semibold bg-primary-50 text-primary-700 px-2.5 py-1 rounded-full">{c.category}</span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-600 hidden sm:table-cell">
-                    PKR {Number(c.price).toLocaleString()}
-                  </td>
+                  <td className="px-4 py-3 text-sm text-gray-600 hidden sm:table-cell">PKR {Number(c.price).toLocaleString()}</td>
                   <td className="px-4 py-3 text-center">
-                    <button onClick={() => toggleVis(c)}
-                      className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto text-sm font-bold transition-colors ${c.visible ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+                    <button onClick={() => toggleVis(c)} className={`w-8 h-8 rounded-full flex items-center justify-center mx-auto text-sm font-bold transition-colors ${c.visible ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
                       {c.visible ? '✓' : '✗'}
                     </button>
                   </td>

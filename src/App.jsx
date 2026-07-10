@@ -7,15 +7,16 @@ import CoursesPage from './pages/CoursesPage.jsx'
 import BlogPage    from './pages/BlogPage.jsx'
 import ContactPage from './pages/ContactPage.jsx'
 import AboutPage   from './pages/AboutPage.jsx'
-import AdminLogin      from './pages/admin/AdminLogin.jsx'
-import AdminLayout     from './pages/admin/AdminLayout.jsx'
-import AdminDashboard  from './pages/admin/AdminDashboard.jsx'
-import AdminCourses    from './pages/admin/AdminCourses.jsx'
+import AdminLogin        from './pages/admin/AdminLogin.jsx'
+import AdminLayout       from './pages/admin/AdminLayout.jsx'
+import AdminDashboard    from './pages/admin/AdminDashboard.jsx'
+import AdminCourses      from './pages/admin/AdminCourses.jsx'
 import AdminTestimonials from './pages/admin/AdminTestimonials.jsx'
-import AdminArticles   from './pages/admin/AdminArticles.jsx'
-import AdminFaqs       from './pages/admin/AdminFaqs.jsx'
-import AdminSections   from './pages/admin/AdminSections.jsx'
-import AdminSettings   from './pages/admin/AdminSettings.jsx'
+import AdminArticles     from './pages/admin/AdminArticles.jsx'
+import AdminFaqs         from './pages/admin/AdminFaqs.jsx'
+import AdminSections     from './pages/admin/AdminSections.jsx'
+import AdminSettings     from './pages/admin/AdminSettings.jsx'
+import AdminCategories   from './pages/admin/AdminCategories.jsx'
 
 function PublicLayout({ children }) {
   return (
@@ -33,13 +34,14 @@ export default function App() {
       <Routes>
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route path="/admin" element={<AdminLayout />}>
-          <Route index              element={<AdminDashboard />} />
-          <Route path="courses"    element={<AdminCourses />} />
-          <Route path="testimonials" element={<AdminTestimonials />} />
-          <Route path="articles"   element={<AdminArticles />} />
-          <Route path="faqs"       element={<AdminFaqs />} />
-          <Route path="sections"   element={<AdminSections />} />
-          <Route path="settings"   element={<AdminSettings />} />
+          <Route index                   element={<AdminDashboard />} />
+          <Route path="courses"          element={<AdminCourses />} />
+          <Route path="testimonials"     element={<AdminTestimonials />} />
+          <Route path="articles"         element={<AdminArticles />} />
+          <Route path="faqs"             element={<AdminFaqs />} />
+          <Route path="sections"         element={<AdminSections />} />
+          <Route path="settings"         element={<AdminSettings />} />
+          <Route path="categories"       element={<AdminCategories />} />
         </Route>
         <Route path="/"        element={<PublicLayout><HomePage /></PublicLayout>} />
         <Route path="/courses" element={<PublicLayout><CoursesPage /></PublicLayout>} />

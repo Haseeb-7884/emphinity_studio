@@ -4,7 +4,7 @@ import { useSiteData } from '../contexts/SiteDataContext.jsx'
 
 export default function HeroSection() {
   const { settings } = useSiteData()
-  const headline = settings.hero_headline || 'Learn To Sell on eBay and Etsy Globally'
+  const headline = settings.hero_headline || 'Learn Digital Skills Build Your Career. Earn Online'
   const sub = settings.hero_subheadline || "Pakistan's #1 eCommerce Training Platform"
   const [form, setForm] = useState({ name: '', phone: '', course: '' })
   const [submitted, setSubmitted] = useState(false)
