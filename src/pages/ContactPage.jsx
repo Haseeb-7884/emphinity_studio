@@ -35,8 +35,8 @@ export default function ContactPage() {
               <p className="text-gray-500 leading-relaxed text-sm">Whether you want to enroll, have a question, or just want to learn more — we're here for you.</p>
             </div>
             {[
-              { icon:'📧', label:'Email',        val: settings.contact_email || 'info@infinitystudio.com' },
-              { icon:'📱', label:'WhatsApp',     val: settings.whatsapp_number || '+923001234567' },
+              { icon:'📧', label:'Email',        val: settings.contact_email || 'Emfinitystudio@gmail.com' },
+              { icon:'📱', label:'WhatsApp',     val: settings.whatsapp_number || '+923136132679' },
               { icon:'📍', label:'Location',     val: 'Multan, Punjab, Pakistan' },
               { icon:'🕐', label:'Working Hours', val: 'Mon–Sat: 10 AM – 8 PM PKT' },
             ].map(item => (
