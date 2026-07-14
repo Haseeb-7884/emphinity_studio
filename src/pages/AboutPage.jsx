@@ -1,10 +1,8 @@
 import { Link } from 'react-router-dom'
 
 const TEAM = [
-  { name:'Muhammad Arslan',  role:'Founder & Lead Trainer – eBay Expert', photo:'https://picsum.photos/seed/arslan/300/300', bio:'8+ years of eBay selling experience across UK, US, and Australia.' },
-  { name:'Zainab Malik',     role:'Etsy Training Lead',                    photo:'https://picsum.photos/seed/zainab/300/300', bio:'Successful Etsy seller with $50K+ annual sales, helping Pakistanis build shops.' },
-  { name:'Hamza Siddiqui',   role:'Amazon FBA Coach',                      photo:'https://picsum.photos/seed/hamzas/300/300', bio:'Amazon FBA expert with multiple private label brands and extensive PPC knowledge.' },
-  { name:'Sana Iqbal',       role:'Community Manager',                     photo:'https://picsum.photos/seed/sanaiq/300/300', bio:'Managing our 4,500+ strong community of Pakistani eCommerce entrepreneurs.' },
+  { name:'Muhammad Adnan',  role:'Meta Ads & Organic growth expert', photo:'https://picsum.photos/seed/arslan/300/300', bio:'Social Media Marketer | I help businesses boost brand authority and conversions.' },
+  { name:'Sidra Akram',     role:'Sales & Client Supportive Executive',                    photo:'https://picsum.photos/seed/zainab/300/300', bio:'Assists Clients with inquries, responds to Facebook messages, gudies students about our training programs, and ensure smooth communication experience at Emfinity Studio' },
 ]
 
 const VALUES = [
