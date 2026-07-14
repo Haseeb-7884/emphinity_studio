@@ -37,7 +37,7 @@ export default function ContactPage() {
             {[
               { icon:'📧', label:'Email',        val: settings.contact_email || 'info@infinitystudio.com' },
               { icon:'📱', label:'WhatsApp',     val: settings.whatsapp_number || '+923001234567' },
-              { icon:'📍', label:'Location',     val: 'Lahore, Punjab, Pakistan' },
+              { icon:'📍', label:'Location',     val: 'Multan, Punjab, Pakistan' },
               { icon:'🕐', label:'Working Hours', val: 'Mon–Sat: 10 AM – 8 PM PKT' },
             ].map(item => (
               <div key={item.label} className="flex items-start gap-4">
