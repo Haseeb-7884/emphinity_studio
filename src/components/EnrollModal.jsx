@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import emailjs from '@emailjs/browser'
 
-// ── REPLACE THESE WITH YOUR EMAILJS CREDENTIALS ──
-const EMAILJS_SERVICE_ID  = 'service_98381pm'   // e.g. service_abc123
-const EMAILJS_TEMPLATE_ID = 'template_ul2sy2y'  // e.g. template_abc123
-const EMAILJS_PUBLIC_KEY  = 'vQELIjZe3HZd8SSLX'   // e.g. aBcDeFgHiJkLmNoPq
-// ─────────────────────────────────────────────────
+const EMAILJS_SERVICE_ID  = 'service_98381pm'
+const EMAILJS_TEMPLATE_ID = 'template_ul2sy2y'
+const EMAILJS_PUBLIC_KEY  = 'vQELIjZe3HZd8SSLX'
 
 const WA_NUMBER = '923136132679'
 const TO_EMAIL  = 'Emfinitystudio@gmail.com'
@@ -22,56 +20,24 @@ export default function EnrollModal({ course, onClose }) {
   const chEmail = e => setEmailForm(f => ({ ...f, [e.target.name]: e.target.value }))
   const chWa    = e => setWaForm(f =>    ({ ...f, [e.target.name]: e.target.value }))
 
-  // ── Send via EmailJS ──
   const handleEmailSubmit = async e => {
     e.preventDefault()
     setSending(true)
     setError('')
 
-    // Check if EmailJS credentials are configured
-    if (
-      EMAILJS_SERVICE_ID  === 'service_98381pm'  ||
-      EMAILJS_TEMPLATE_ID === 'template_ul2sy2y' ||
-      EMAILJS_PUBLIC_KEY  === 'vQELIjZe3HZd8SSLX'
-    ) {
-      // Fallback: open mailto if EmailJS not configured yet
-      const subject = encodeURIComponent(`Course Enrollment: ${course.title}`)
-      const body = encodeURIComponent(
-`New Course Enrollment Application
-===================================
-Course:   ${course.title}
-Category: ${course.category || 'N/A'}
-Price:    PKR ${Number(course.price || 0).toLocaleString()}
-Duration: ${course.duration || 'N/A'}
-Level:    ${course.level || 'N/A'}
-
-Student Details
----------------
-Name:    ${emailForm.name}
-Email:   ${emailForm.email}
-Phone:   ${emailForm.phone}
-City:    ${emailForm.city}
-Message: ${emailForm.message || 'No message provided'}`)
-      window.open(`mailto:${TO_EMAIL}?subject=${subject}&body=${body}`)
-      setSent(true)
-      setSending(false)
-      return
-    }
-
-    // EmailJS send
     try {
       const templateParams = {
-        to_email:         TO_EMAIL,
-        course_name:      course.title,
-        course_category:  course.category  || 'N/A',
-        course_price:     `PKR ${Number(course.price || 0).toLocaleString()}`,
-        course_duration:  course.duration  || 'N/A',
-        course_level:     course.level     || 'N/A',
-        student_name:     emailForm.name,
-        student_email:    emailForm.email,
-        student_phone:    emailForm.phone,
-        student_city:     emailForm.city,
-        student_message:  emailForm.message || 'No message provided',
+        to_email:        TO_EMAIL,
+        course_name:     course.title,
+        course_category: course.category  || 'N/A',
+        course_price:    `PKR ${Number(course.price || 0).toLocaleString()}`,
+        course_duration: course.duration  || 'N/A',
+        course_level:    course.level     || 'N/A',
+        student_name:    emailForm.name,
+        student_email:   emailForm.email,
+        student_phone:   emailForm.phone,
+        student_city:    emailForm.city,
+        student_message: emailForm.message || 'No message provided',
       }
 
       await emailjs.send(
@@ -83,12 +49,11 @@ Message: ${emailForm.message || 'No message provided'}`)
       setSent(true)
     } catch (err) {
       console.error('EmailJS error:', err)
-      setError('Failed to send email. Please try WhatsApp instead or email us directly at ' + TO_EMAIL)
+      setError('Failed to send. Please try WhatsApp or email us at ' + TO_EMAIL)
     }
     setSending(false)
   }
 
-  // ── WhatsApp Quick Apply ──
   const handleWaSubmit = e => {
     e.preventDefault()
     const msg = encodeURIComponent(
@@ -110,7 +75,6 @@ Please guide me with the enrollment process. Thank you!`)
     onClose()
   }
 
-  // Close on backdrop click
   const handleBackdrop = e => { if (e.target === e.currentTarget) onClose() }
 
   return (
@@ -160,7 +124,7 @@ Please guide me with the enrollment process. Thank you!`)
 
         <div className="p-6">
 
-          {/* ── EMAIL TAB ── */}
+          {/* EMAIL TAB */}
           {tab === 'email' && (
             sent ? (
               <div className="text-center py-8">
@@ -170,7 +134,9 @@ Please guide me with the enrollment process. Thank you!`)
                   Your enrollment application has been sent to our team at
                 </p>
                 <p className="font-bold text-primary-600 text-sm mb-4">{TO_EMAIL}</p>
-                <p className="text-gray-400 text-xs mb-6">We'll contact you within 24 hours on <strong>{emailForm.phone}</strong></p>
+                <p className="text-gray-400 text-xs mb-6">
+                  We'll contact you within 24 hours on <strong>{emailForm.phone}</strong>
+                </p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={onClose} className="btn-primary px-8 py-2.5 text-sm">Done</button>
                   <button onClick={() => setTab('whatsapp')}
@@ -243,7 +209,7 @@ Please guide me with the enrollment process. Thank you!`)
             )
           )}
 
-          {/* ── WHATSAPP TAB ── */}
+          {/* WHATSAPP TAB */}
           {tab === 'whatsapp' && (
             <>
               <div className="bg-green-50 border border-green-100 rounded-xl p-4 mb-5 flex items-start gap-3">
@@ -270,7 +236,6 @@ Please guide me with the enrollment process. Thank you!`)
                     placeholder="+92 300 000 0000"/>
                 </div>
 
-                {/* Live message preview */}
                 {(waForm.name || waForm.phone) && (
                   <div className="bg-gray-50 border border-gray-100 rounded-xl p-4">
                     <p className="text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wide">Message Preview</p>

@@ -92,7 +92,7 @@ export default function Footer() {
           <div className="lg:col-span-2">
             <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-5 pb-2.5 border-b border-white/10">Quick Links</h4>
             <ul className="space-y-3">
-              {[['/', 'Home'], ['/courses', 'Courses'], ['/about', 'About Us'], ['/blog', 'Blog'], ['/contact', 'Contact']].map(([to, label]) => (
+              {[['/', 'Home'], ['/courses', 'Courses'], ['/about', 'About Us'], ['/contact', 'Contact']].map(([to, label]) => (
                 <li key={to}><Link to={to} className="text-slate-400 hover:text-white text-sm transition-colors flex items-center gap-1.5 group">
                   <svg className="w-3 h-3 text-primary-500 group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7"/></svg>
                   {label}
