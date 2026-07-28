@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 
 const TEAM = [
   { name:'Muhammad Adnan',  role:'Meta Ads & Organic growth expert', photo:'https://picsum.photos/seed/arslan/300/300', bio:'Social Media Marketer | I help businesses boost brand authority and conversions.' },
-  { name:'Aroosa Jabeen',     role:'Sales & Client Supportive Executive',                    photo:'https://picsum.photos/seed/zainab/300/300', bio:'Assists Clients with inquries, responds to Facebook messages, gudies students about our training programs, and ensure smooth communication experience at Emfinity Studio' },
+  { name:'Aroosa Jabeen',     role:'Sales & Client Supportive Executive',   photo:'https://picsum.photos/seed/zainab/300/300', bio:'Assists Clients with inquries, responds to Facebook messages, gudies students about our training programs, and ensure smooth communication experience at Emfinity Studio' },
+  { name:'Muhammad Amir Shahzad',     role:'Graphic Designer Tutor ',    photo:'https://picsum.photos/seed/zainab/300/300', bio:'Assists Students and Teach Students about Graphic Desinging at Emfinity Studio' }
 ]
 
 const VALUES = [

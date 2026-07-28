@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useSiteData } from '../contexts/SiteDataContext.jsx'
 
 const DEMO_FAQS = [
-  { id: 'f1', question: 'Is eBay profitable in Pakistan?',                        answer: 'Absolutely. Thousands of Pakistanis are earning between $500–$10,000/month on eBay by selling to UK, US, and Australian buyers. With Payoneer, you can receive payments directly to your Pakistani bank account.' },
+  { id: 'f1', question: 'Do I need any previous eBay experience?',                 answer: 'No. Our training is designed for beginners as well as those who already have some experience. We cover everything from account setup to product research, listing, order management, and store growth.' },
   { id: 'f2', question: 'Can I sell from Pakistan to the UK and US?',              answer: 'Yes! eBay allows Pakistani sellers to list products and ship internationally. Many of our students use dropshipping models, meaning they never hold inventory and items ship directly from suppliers to buyers.' },
   { id: 'f3', question: 'What courses does Infinity Studio offer?',                answer: 'We offer eBay Business Course (EBC), Etsy Training Program (ETP), eBay Australia Boot Camp, Amazon FBA Masterclass, Etsy Advanced Sellers, and Dropshipping Masterclass. All courses are live Zoom-based with recorded replays.' },
   { id: 'f4', question: 'How are classes conducted?',                              answer: 'All training sessions are conducted live via Zoom video conferencing. Classes are interactive — you can ask questions in real-time. Every session is recorded and uploaded to a private portal so you can review at your own pace.' },
