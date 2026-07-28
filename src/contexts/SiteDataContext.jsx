@@ -38,6 +38,21 @@ export function SiteDataProvider({ children }) {
     if (data) setCourses(data)
   }
 
+  const loadFaqs = async () => {
+    const { data } = await supabase.from('faqs').select('*').order('order_index')
+    if (data) setFaqs(data)
+  }
+
+  const loadTestimonials = async () => {
+    const { data } = await supabase.from('testimonials').select('*').eq('visible', true).order('created_at')
+    if (data) setTestimonials(data)
+  }
+
+  const loadArticles = async () => {
+    const { data } = await supabase.from('articles').select('*').eq('visible', true).order('date', { ascending: false })
+    if (data) setArticles(data)
+  }
+
   const loadCategories = async () => {
     const { data } = await supabase.from('categories').select('*').order('created_at')
     if (data) {
@@ -55,39 +70,58 @@ export function SiteDataProvider({ children }) {
       if (cs) setSettings(JSON.parse(cs))
     } catch(e) {}
 
-    const [tRes, aRes, fRes] = await Promise.all([
-      supabase.from('testimonials').select('*').eq('visible', true).order('created_at'),
-      supabase.from('articles').select('*').eq('visible', true).order('date', { ascending: false }),
-      supabase.from('faqs').select('*').order('order_index'),
+    await Promise.all([
+      loadSettings(),
+      loadSectionVisibility(),
+      loadCourses(),
+      loadFaqs(),
+      loadTestimonials(),
+      loadArticles(),
+      loadCategories(),
     ])
 
-    await Promise.all([loadSettings(), loadSectionVisibility(), loadCourses(), loadCategories()])
-
-    if (tRes.data) setTestimonials(tRes.data)
-    if (aRes.data) setArticles(aRes.data)
-    if (fRes.data) setFaqs(fRes.data)
     setLoading(false)
   }
 
   useEffect(() => {
     loadAll()
 
+    // Real-time: courses
     const coursesChannel = supabase.channel('rt_courses')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'courses' }, loadCourses)
       .subscribe()
 
+    // Real-time: faqs ← THIS WAS MISSING
+    const faqsChannel = supabase.channel('rt_faqs')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'faqs' }, loadFaqs)
+      .subscribe()
+
+    // Real-time: testimonials
+    const testimonialsChannel = supabase.channel('rt_testimonials')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'testimonials' }, loadTestimonials)
+      .subscribe()
+
+    // Real-time: articles
+    const articlesChannel = supabase.channel('rt_articles')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'articles' }, loadArticles)
+      .subscribe()
+
+    // Real-time: categories
     const catsChannel = supabase.channel('rt_categories')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'categories' }, loadCategories)
       .subscribe()
 
+    // Real-time: section_visibility
     const visChannel = supabase.channel('rt_section_vis')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'section_visibility' }, loadSectionVisibility)
       .subscribe()
 
+    // Real-time: site_settings
     const settingsChannel = supabase.channel('rt_settings')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, loadSettings)
       .subscribe()
 
+    // Instant visibility toggle from admin (same tab)
     const handleVisChange = e => {
       const { section_key, is_visible } = e.detail
       setSectionVisibility(prev => {
@@ -100,6 +134,9 @@ export function SiteDataProvider({ children }) {
 
     return () => {
       supabase.removeChannel(coursesChannel)
+      supabase.removeChannel(faqsChannel)
+      supabase.removeChannel(testimonialsChannel)
+      supabase.removeChannel(articlesChannel)
       supabase.removeChannel(catsChannel)
       supabase.removeChannel(visChannel)
       supabase.removeChannel(settingsChannel)
@@ -108,7 +145,17 @@ export function SiteDataProvider({ children }) {
   }, [])
 
   return (
-    <Ctx.Provider value={{ settings, sectionVisibility, courses, testimonials, articles, faqs, categories, loading, reload: loadAll }}>
+    <Ctx.Provider value={{
+      settings,
+      sectionVisibility,
+      courses,
+      testimonials,
+      articles,
+      faqs,
+      categories,
+      loading,
+      reload: loadAll,
+    }}>
       {children}
     </Ctx.Provider>
   )
