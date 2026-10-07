@@ -4,6 +4,39 @@ import { supabase } from '../../lib/supabase.js'
 const EMPTY = { title:'', description:'', price:'', duration:'', level:'Beginner', category:'', image_url:'', visible:true }
 const INP = "w-full px-4 py-2.5 border border-primary-100 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-300"
 
+
+// Resize + compress image in the browser (max 1200px wide, JPEG 0.82)
+function compressImage(file, maxW = 1200, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onerror = reject
+    reader.onload = ev => {
+      const img = new Image()
+      img.onerror = reject
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width)
+        const canvas = document.createElement('canvas')
+        canvas.width  = Math.round(img.width * scale)
+        canvas.height = Math.round(img.height * scale)
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Compression failed')), 'image/jpeg', quality)
+      }
+      img.src = ev.target.result
+    }
+    reader.readAsDataURL(file)
+  })
+}
+
+const blobToDataUrl = blob => new Promise((resolve, reject) => {
+  const r = new FileReader()
+  r.onload = () => resolve(r.result)
+  r.onerror = reject
+  r.readAsDataURL(blob)
+})
+
 function ConfirmModal({ message, onConfirm, onCancel }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background:'rgba(0,0,0,0.5)' }}>
@@ -29,6 +62,36 @@ export default function AdminCourses() {
   const [saving,     setSaving]     = useState(false)
   const [loading,    setLoading]    = useState(true)
   const [confirmId,  setConfirmId]  = useState(null)
+  const [uploading,  setUploading]  = useState(false)
+  const [uploadErr,  setUploadErr]  = useState('')
+
+  const handleImageUpload = async e => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setUploadErr('')
+    if (!file.type.startsWith('image/')) { setUploadErr('Please select an image file'); return }
+    if (file.size > 10 * 1024 * 1024)   { setUploadErr('Image must be under 10MB'); return }
+    setUploading(true)
+    try {
+      const blob = await compressImage(file)
+      const path = `courses/course_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`
+      const { error } = await supabase.storage.from('site-assets').upload(path, blob, { contentType: 'image/jpeg', upsert: true })
+      if (!error) {
+        const { data } = supabase.storage.from('site-assets').getPublicUrl(path)
+        setForm(f => ({ ...f, image_url: data.publicUrl }))
+      } else {
+        // Storage bucket missing / not permitted -> store compressed image directly
+        console.warn('Storage upload failed, using inline image:', error.message)
+        const dataUrl = await blobToDataUrl(blob)
+        setForm(f => ({ ...f, image_url: dataUrl }))
+      }
+    } catch (err) {
+      console.error(err)
+      setUploadErr('Upload failed. Try another image.')
+    }
+    setUploading(false)
+  }
 
   const loadCategories = async () => {
     const { data } = await supabase.from('categories').select('*').in('type', ['courses','both']).order('created_at')
@@ -72,7 +135,7 @@ export default function AdminCourses() {
     window.scrollTo(0, 0)
   }
 
-  const cancel = () => { setShowForm(false); setEditing(null); setForm(EMPTY) }
+  const cancel = () => { setShowForm(false); setEditing(null); setForm(EMPTY); setUploadErr('') }
 
   const save = async e => {
     e.preventDefault()
@@ -153,8 +216,24 @@ export default function AdminCourses() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-navy mb-1.5">Image URL</label>
-                <input name="image_url" value={form.image_url} onChange={ch} className={INP} placeholder="https://..."/>
+                <label className="block text-sm font-medium text-navy mb-1.5">Course Image</label>
+                <div className="flex items-center gap-3">
+                  {form.image_url ? (
+                    <img src={form.image_url} alt="Course" className="w-20 h-14 object-cover rounded-lg border border-primary-100 flex-shrink-0"/>
+                  ) : (
+                    <div className="w-20 h-14 rounded-lg border border-dashed border-primary-200 flex items-center justify-center text-gray-400 text-xl flex-shrink-0">🖼️</div>
+                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <label className={`px-4 py-2 rounded-xl border border-primary-200 text-sm font-semibold text-primary-600 hover:bg-primary-50 transition-colors cursor-pointer text-center ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                      {uploading ? '⏳ Uploading...' : form.image_url ? '🔄 Change Image' : '📤 Upload Image'}
+                      <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden"/>
+                    </label>
+                    {form.image_url && !uploading && (
+                      <button type="button" onClick={() => setForm(f => ({ ...f, image_url: '' }))} className="text-xs text-red-500 hover:text-red-700 font-medium">Remove</button>
+                    )}
+                  </div>
+                </div>
+                {uploadErr && <p className="text-xs text-red-500 mt-1.5">{uploadErr}</p>}
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-navy mb-1.5">Description</label>
@@ -166,7 +245,7 @@ export default function AdminCourses() {
               <label htmlFor="cv" className="text-sm font-medium text-navy">Visible on site</label>
             </div>
             <div className="flex gap-3 pt-2">
-              <button type="submit" disabled={saving} className="btn-primary">
+              <button type="submit" disabled={saving || uploading} className="btn-primary">
                 {saving ? '⏳ Saving...' : editing ? '💾 Update Course' : '➕ Add Course'}
               </button>
               <button type="button" onClick={cancel} className="px-5 py-2.5 rounded-full border border-gray-200 text-sm font-medium text-gray-600 hover:bg-gray-50 transition-colors">Cancel</button>

@@ -37,7 +37,7 @@ export default function ContactPage() {
             {[
               { icon:'📧', label:'Email',        val: settings.contact_email || 'Emfinitystudio@gmail.com' },
               { icon:'📱', label:'WhatsApp',     val: settings.whatsapp_number || '+923136132679' },
-              { icon:'📍', label:'Location',     val: 'Multan, Punjab, Pakistan' },
+              { icon:'📍', label:'Location',     val: 'Gulghast near Cotham Institute, Multan' },
               { icon:'🕐', label:'Working Hours', val: 'Mon–Sat: 10 AM – 8 PM PKT' },
             ].map(item => (
               <div key={item.label} className="flex items-start gap-4">
