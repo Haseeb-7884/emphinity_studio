@@ -10,6 +10,7 @@ const NAV = [
   { to: '/admin/testimonials', label: 'Testimonials',       icon: '⭐' },
   { to: '/admin/articles',     label: 'Blog Articles',      icon: '📝' },
   { to: '/admin/faqs',         label: 'FAQs',               icon: '❓' },
+  { to: '/admin/attendance',   label: 'Attendance',         icon: '🕒' },
   { to: '/admin/settings',     label: 'Settings',           icon: '⚙️' },
 ]
 

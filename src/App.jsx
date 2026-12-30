@@ -6,6 +6,7 @@ import HomePage  from './pages/HomePage.jsx'
 import CoursesPage   from './pages/CoursesPage.jsx'
 import ContactPage   from './pages/ContactPage.jsx'
 import AboutPage     from './pages/AboutPage.jsx'
+import BlogPage      from './pages/BlogPage.jsx'
 import AdminLogin        from './pages/admin/AdminLogin.jsx'
 import AdminLayout       from './pages/admin/AdminLayout.jsx'
 import AdminDashboard    from './pages/admin/AdminDashboard.jsx'
@@ -16,6 +17,8 @@ import AdminFaqs         from './pages/admin/AdminFaqs.jsx'
 import AdminSections     from './pages/admin/AdminSections.jsx'
 import AdminSettings     from './pages/admin/AdminSettings.jsx'
 import AdminCategories   from './pages/admin/AdminCategories.jsx'
+import AttendancePage      from './attendance/AttendancePage.jsx'
+import AttendanceAdminPage from './attendance/AttendanceAdminPage.jsx'
 
 function PublicLayout({ children }) {
   return (
@@ -41,11 +44,15 @@ export default function App() {
           <Route path="sections"       element={<AdminSections />} />
           <Route path="settings"       element={<AdminSettings />} />
           <Route path="categories"     element={<AdminCategories />} />
+          <Route path="attendance"     element={<AttendanceAdminPage />} />
         </Route>
         <Route path="/"        element={<PublicLayout><HomePage /></PublicLayout>} />
         <Route path="/courses" element={<PublicLayout><CoursesPage /></PublicLayout>} />
         <Route path="/about"   element={<PublicLayout><AboutPage /></PublicLayout>} />
+        <Route path="/blog"    element={<PublicLayout><BlogPage /></PublicLayout>} />
         <Route path="/contact" element={<PublicLayout><ContactPage /></PublicLayout>} />
+        <Route path="/attendence" element={<AttendancePage />} />
+        <Route path="/attendance" element={<AttendancePage />} />
       </Routes>
     </SiteDataProvider>
   )

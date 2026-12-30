@@ -153,7 +153,8 @@ export default function AdminSettings() {
     if (!file.type.startsWith('image/')) { setUploadError('Please upload an image file'); setUploading(false); return }
     if (file.size > 2 * 1024 * 1024) { setUploadError('File must be under 2MB'); setUploading(false); return }
     try {
-      const { error: uploadErr } = await supabase.storage.from('site-assets').upload(`logo_${Date.now()}.${file.name.split('.').pop()}`, file, { upsert: true })
+      const path = `logo_${Date.now()}.${file.name.split('.').pop()}`
+      const { error: uploadErr } = await supabase.storage.from('site-assets').upload(path, file, { upsert: true })
       if (uploadErr) {
         const reader = new FileReader()
         reader.onload = async ev => {
@@ -167,7 +168,7 @@ export default function AdminSettings() {
         reader.readAsDataURL(file)
         return
       }
-      const { data: { publicUrl } } = supabase.storage.from('site-assets').getPublicUrl(`logo_${Date.now()}.${file.name.split('.').pop()}`)
+      const { data: { publicUrl } } = supabase.storage.from('site-assets').getPublicUrl(path)
       setSettings(s => ({ ...s, logo_url: publicUrl }))
       setUploading(false)
     } catch { setUploadError('Upload failed. Try again.'); setUploading(false) }
@@ -177,7 +178,12 @@ export default function AdminSettings() {
     e.preventDefault()
     setSaving(true)
     const upserts = Object.entries(settings).map(([key, value]) => ({ key, value: String(value) }))
-    await supabase.from('site_settings').upsert(upserts, { onConflict: 'key' })
+    const { error } = await supabase.from('site_settings').upsert(upserts, { onConflict: 'key' })
+    if (error) {
+      alert('Settings were not saved: ' + error.message)
+      setSaving(false)
+      return
+    }
     localStorage.setItem('site_settings', JSON.stringify(settings))
     window.dispatchEvent(new CustomEvent('settings_changed'))
     setSaving(false)

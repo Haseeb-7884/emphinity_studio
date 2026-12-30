@@ -34,7 +34,7 @@ export default function BlogPage() {
 
   const filtered = articles.filter(a =>
     (cat === 'All' || a.category === cat) &&
-    (!search || a.title.toLowerCase().includes(search.toLowerCase()) || a.excerpt.toLowerCase().includes(search.toLowerCase()))
+    (!search || a.title.toLowerCase().includes(search.toLowerCase()) || (a.excerpt || '').toLowerCase().includes(search.toLowerCase()))
   )
 
   return (

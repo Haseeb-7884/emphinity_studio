@@ -1,0 +1,5 @@
+project_id = "emphinity_studio"
+
+# Employees sign in without a website login, so the function checks each request itself.
+[functions.attendance]
+verify_jwt = false

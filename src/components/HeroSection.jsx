@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSiteData } from '../contexts/SiteDataContext.jsx'
+import { sendLead } from '../lib/leadEmail.js'
 
 export default function HeroSection() {
   const { settings, courses } = useSiteData()
@@ -44,7 +45,27 @@ export default function HeroSection() {
 
   const [form, setForm]           = useState({ name: '', phone: '', course: '' })
   const [submitted, setSubmitted] = useState(false)
-  const handleSubmit = e => { e.preventDefault(); setSubmitted(true) }
+  const [sending, setSending]     = useState(false)
+  const [error, setError]         = useState('')
+  const handleSubmit = async e => {
+    e.preventDefault()
+    setSending(true)
+    setError('')
+    try {
+      await sendLead({
+        subject: form.course || 'Home page registration',
+        name:    form.name,
+        phone:   form.phone,
+        message: 'Sent from the home page registration form.',
+        course:  courses.find(c => c.title === form.course),
+      })
+      setSubmitted(true)
+    } catch (err) {
+      console.error('EmailJS error:', err)
+      setError('Could not send. Please try again or message us on WhatsApp.')
+    }
+    setSending(false)
+  }
 
   return (
     <section className="relative min-h-screen flex flex-col justify-center overflow-hidden bg-navy pt-[100px] md:pt-[116px]">
@@ -132,7 +153,8 @@ export default function HeroSection() {
                         }
                       </select>
                     </div>
-                    <button type="submit" className="btn-primary w-full py-3 text-sm mt-1">{formBtn}</button>
+                    {error && <p role="alert" className="text-red-600 text-xs">{error}</p>}
+                    <button type="submit" disabled={sending} className="btn-primary w-full py-3 text-sm mt-1">{sending ? 'Sending...' : formBtn}</button>
                     <p className="text-center text-xs text-gray-400">{formPrivacy}</p>
                   </form>
                 )}

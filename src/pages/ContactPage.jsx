@@ -1,18 +1,26 @@
 import { useState } from 'react'
 import { useSiteData } from '../contexts/SiteDataContext.jsx'
+import { sendLead } from '../lib/leadEmail.js'
 
 export default function ContactPage() {
   const { settings } = useSiteData()
   const [form, setForm]         = useState({ name:'', email:'', phone:'', message:'' })
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving]       = useState(false)
+  const [error, setError]         = useState('')
 
   const waNum = (settings.whatsapp_number || '+923001234567').replace(/\D/g,'')
 
   const handleSubmit = async e => {
-    e.preventDefault(); setSaving(true)
-    await new Promise(r => setTimeout(r, 1000))
-    setSubmitted(true); setSaving(false)
+    e.preventDefault(); setSaving(true); setError('')
+    try {
+      await sendLead({ subject: 'Contact form message', ...form })
+      setSubmitted(true)
+    } catch (err) {
+      console.error('EmailJS error:', err)
+      setError('Could not send your message. Please try again or contact us on WhatsApp.')
+    }
+    setSaving(false)
   }
 
   return (
@@ -94,6 +102,7 @@ export default function ContactPage() {
                       onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                       placeholder="Tell us which course you're interested in..."/>
                   </div>
+                  {error && <p role="alert" className="text-red-600 text-sm">{error}</p>}
                   <button type="submit" disabled={saving} className="btn-primary w-full py-4">
                     {saving ? 'Sending...' : 'Send Message'}
                   </button>
