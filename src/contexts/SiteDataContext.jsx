@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase.js'
+import { updateBrowserTab } from '../lib/browserTab.js'
 
 const Ctx = createContext(null)
 
@@ -83,6 +84,8 @@ export function SiteDataProvider({ children }) {
     setLoading(false)
   }
 
+  useEffect(() => { updateBrowserTab(settings) }, [settings])
+
   useEffect(() => {
     loadAll()
 
@@ -131,6 +134,8 @@ export function SiteDataProvider({ children }) {
       })
     }
     window.addEventListener('section_visibility_changed', handleVisChange)
+    // Saved in the admin settings (same tab)
+    window.addEventListener('settings_changed', loadSettings)
 
     return () => {
       supabase.removeChannel(coursesChannel)
@@ -141,6 +146,7 @@ export function SiteDataProvider({ children }) {
       supabase.removeChannel(visChannel)
       supabase.removeChannel(settingsChannel)
       window.removeEventListener('section_visibility_changed', handleVisChange)
+      window.removeEventListener('settings_changed', loadSettings)
     }
   }, [])
 

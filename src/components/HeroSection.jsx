@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useSiteData } from '../contexts/SiteDataContext.jsx'
-import { sendLead } from '../lib/leadEmail.js'
+import { sendLead, errorCode } from '../lib/leadEmail.js'
 
 export default function HeroSection() {
   const { settings, courses } = useSiteData()
@@ -62,7 +62,7 @@ export default function HeroSection() {
       setSubmitted(true)
     } catch (err) {
       console.error('EmailJS error:', err)
-      setError('Could not send. Please try again or message us on WhatsApp.')
+      setError('Could not send. Please try again or message us on WhatsApp.' + errorCode(err))
     }
     setSending(false)
   }

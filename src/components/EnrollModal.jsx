@@ -1,12 +1,7 @@
 import { useState } from 'react'
-import emailjs from '@emailjs/browser'
-
-const EMAILJS_SERVICE_ID  = 'service_98381pm'
-const EMAILJS_TEMPLATE_ID = 'template_ul2sy2y'
-const EMAILJS_PUBLIC_KEY  = 'vQELIjZe3HZd8SSLX'
+import { sendEmail, errorCode, TO_EMAIL } from '../lib/leadEmail.js'
 
 const WA_NUMBER = '923136132679'
-const TO_EMAIL  = 'Emfinitystudio@gmail.com'
 
 export default function EnrollModal({ course, onClose }) {
   const [tab,     setTab]     = useState('email')
@@ -27,7 +22,6 @@ export default function EnrollModal({ course, onClose }) {
 
     try {
       const templateParams = {
-        to_email:        TO_EMAIL,
         course_name:     course.title,
         course_category: course.category  || 'N/A',
         course_price:    `PKR ${Number(course.price || 0).toLocaleString()}`,
@@ -40,16 +34,11 @@ export default function EnrollModal({ course, onClose }) {
         student_message: emailForm.message || 'No message provided',
       }
 
-      await emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        templateParams,
-        EMAILJS_PUBLIC_KEY
-      )
+      await sendEmail(templateParams)
       setSent(true)
     } catch (err) {
       console.error('EmailJS error:', err)
-      setError('Failed to send. Please try WhatsApp or email us at ' + TO_EMAIL)
+      setError('Failed to send. Please try WhatsApp or email us at ' + TO_EMAIL + errorCode(err))
     }
     setSending(false)
   }

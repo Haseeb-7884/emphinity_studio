@@ -6,7 +6,7 @@ const GROUPS = [
     title: 'Site Logo',
     icon: '🖼️',
     keys: [
-      { key: 'logo_url', label: 'Logo Image URL', type: 'text', full: true, hint: 'Upload logo below or paste external image URL' },
+      { key: 'logo_url', label: 'Logo Image URL', type: 'text', full: true, hint: 'Upload logo above or paste external image URL. Also used as the browser tab icon.' },
     ],
   },
   {
@@ -15,6 +15,7 @@ const GROUPS = [
     keys: [
       { key: 'site_name',        label: 'Site Name',         type: 'text', placeholder: 'Emfinity Studio' },
       { key: 'site_tagline',     label: 'Site Tagline',      type: 'text', placeholder: 'Pakistan\'s #1 Training Platform' },
+      { key: 'tab_title',        label: 'Browser Tab Text',  type: 'text', full: true, hint: 'Leave empty to use the site name and tagline', placeholder: 'Emfinity Studio - Pakistan\'s #1 eCommerce Training Platform' },
       { key: 'footer_copyright', label: 'Footer Copyright Text', type: 'text', placeholder: '© 2026 Emfinity Studio. All Rights Reserved.' },
       { key: 'footer_location',  label: 'Location (Footer)', type: 'text', placeholder: 'Gulghast near Cotham Institute, Multan' },
     ],

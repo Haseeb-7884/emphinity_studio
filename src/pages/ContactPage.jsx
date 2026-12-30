@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSiteData } from '../contexts/SiteDataContext.jsx'
-import { sendLead } from '../lib/leadEmail.js'
+import { sendLead, errorCode } from '../lib/leadEmail.js'
 
 export default function ContactPage() {
   const { settings } = useSiteData()
@@ -18,7 +18,7 @@ export default function ContactPage() {
       setSubmitted(true)
     } catch (err) {
       console.error('EmailJS error:', err)
-      setError('Could not send your message. Please try again or contact us on WhatsApp.')
+      setError('Could not send your message. Please try again or contact us on WhatsApp.' + errorCode(err))
     }
     setSaving(false)
   }
