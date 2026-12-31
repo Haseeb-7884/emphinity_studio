@@ -29,13 +29,18 @@ export default function AttendancePage() {
   const [code, setCode] = useState('');
   const [person, setPerson] = useState(null); // name, next, signedInAt, signedOutAt
   const { settings } = useSiteData();
-  const [onNetwork, setOnNetwork] = useState(null);
+  const [network, setNetwork] = useState('checking'); // checking, office, outside, unknown
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [now, setNow] = useState(() => new Date());
 
+  // The server decides from the internet address, and checks it again on every action.
+  // A failed check never opens the page, but doesn't close it on someone already in.
   const checkNetwork = () =>
-    callAttendance('status').then((s) => setOnNetwork(s.onOfficeNetwork), () => setOnNetwork(null));
+    callAttendance('status').then(
+      (s) => setNetwork(s.onOfficeNetwork === true ? 'office' : 'outside'),
+      () => setNetwork((n) => (n === 'office' ? n : 'unknown')),
+    );
 
   async function run(task) {
     setBusy(true);
@@ -64,16 +69,23 @@ export default function AttendancePage() {
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     checkNetwork();
-    if (cnic) openCnic();
-    const onVisible = () => document.visibilityState === 'visible' && checkNetwork();
-    document.addEventListener('visibilitychange', onVisible);
+    const recheck = () => document.visibilityState === 'visible' && checkNetwork();
+    const networkTimer = setInterval(recheck, 30000);
+    document.addEventListener('visibilitychange', recheck);
+    window.addEventListener('online', recheck);
     return () => {
       clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(networkTimer);
+      document.removeEventListener('visibilitychange', recheck);
+      window.removeEventListener('online', recheck);
     };
-    // Only on first load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Coming back in the same tab: skip the CNIC once the office Wi-Fi is confirmed.
+  useEffect(() => {
+    if (network === 'office' && step === 'cnic' && sessionStorage.getItem(SAVED)) openCnic();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [network]);
 
   const submit = (task) => (event) => {
     event.preventDefault();
@@ -118,6 +130,42 @@ export default function AttendancePage() {
     return <main className="att-page"><div className="att att-staff card"><h1>Attendance</h1><p>Open this page in an up-to-date Chrome or Safari on your phone.</p></div></main>;
   }
 
+  const brand = (
+    <div className="att-brand">
+      {settings.logo_url ? <img src={settings.logo_url} alt="" /> : <Logo className="att-logo" />}
+      <span>Emfinity <b>Studio</b></span>
+    </div>
+  );
+
+  // Nothing of the portal is shown until the server confirms a registered Wi-Fi.
+  if (network !== 'office') {
+    const retry = () => {
+      setNetwork('checking');
+      checkNetwork();
+    };
+    return (
+      <main className="att-page">
+        {brand}
+        <div className="att att-staff card" role="alert">
+          {network === 'checking' && <p>Checking your Wi-Fi…</p>}
+          {network === 'outside' && (
+            <>
+              <h1>Please connect to the office Wi-Fi</h1>
+              <p>Attendance opens only on the office Wi-Fi. Turn off mobile data and VPN, connect to it, then try again.</p>
+            </>
+          )}
+          {network === 'unknown' && (
+            <>
+              <h1>Attendance can’t open right now</h1>
+              <p>Your Wi-Fi could not be checked. Make sure you are connected to the office Wi-Fi, then try again.</p>
+            </>
+          )}
+          {network !== 'checking' && <button className="btn-primary att-wide-button" onClick={retry}>Try again</button>}
+        </div>
+      </main>
+    );
+  }
+
   const result = (
     <div role="status" className={message && !busy ? `att-note ${message.ok ? 'att-good' : 'att-bad'}` : 'att-wait'}>
       {busy ? 'Please wait…' : message?.text}
@@ -133,19 +181,12 @@ export default function AttendancePage() {
 
   return (
     <main className="att-page">
-      <div className="att-brand">
-        {settings.logo_url ? <img src={settings.logo_url} alt="" /> : <Logo className="att-logo" />}
-        <span>Emfinity <b>Studio</b></span>
-      </div>
+      {brand}
       <div className="att att-staff card">
       <h1>{step === 'ready' ? person.name : 'Attendance'}</h1>
       <p className="att-date">
         {now.toLocaleDateString('en-PK', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Karachi' })}, {time(now)}
       </p>
-
-      {onNetwork === false && (
-        <p className="att-note att-bad">You are not on the office Wi-Fi. Turn off mobile data and VPN, then connect to it.</p>
-      )}
 
       {step === 'cnic' && (
         <form onSubmit={submit(openCnic)}>

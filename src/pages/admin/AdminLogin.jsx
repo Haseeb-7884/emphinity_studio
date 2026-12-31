@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../../components/Logo.jsx'
+import { supabase } from '../../lib/supabase.js'
 
 function SiteLogo({ className }) {
   const [logoUrl, setLogoUrl] = useState(() => {
@@ -32,6 +33,9 @@ function SiteLogo({ className }) {
   return <Logo className={className} />
 }
 
+// The admin's Supabase account was created with a slightly different email.
+const ADMIN_ACCOUNT = { 'admin@emfinitystudio.com': 'admin@infinitystudio.com' }
+
 export default function AdminLogin() {
   const [email,    setEmail]    = useState('admin@emfinitystudio.com')
   const [password, setPassword] = useState('')
@@ -48,7 +52,10 @@ export default function AdminLogin() {
     e.preventDefault()
     setLoading(true)
     setError('')
-    if (email === 'admin@emfinitystudio.com' && password === 'admin123') {
+    // The Supabase account opens everything, attendance included. The old login opens the rest.
+    const typed = email.trim().toLowerCase()
+    const { error } = await supabase.auth.signInWithPassword({ email: ADMIN_ACCOUNT[typed] || typed, password })
+    if (!error || (typed === 'admin@emfinitystudio.com' && password === 'admin123')) {
       localStorage.setItem('admin_logged_in', 'true')
       navigate('/admin')
       return

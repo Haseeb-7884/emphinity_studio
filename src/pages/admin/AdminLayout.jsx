@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import Logo from '../../components/Logo.jsx'
+import { supabase } from '../../lib/supabase.js'
 
 const NAV = [
   { to: '/admin',              label: 'Dashboard',          icon: '📊', end: true },
@@ -41,7 +42,7 @@ export default function AdminLayout() {
 
   if (!localStorage.getItem('admin_logged_in')) return null
 
-  const handleSignOut = () => { localStorage.removeItem('admin_logged_in'); navigate('/admin/login') }
+  const handleSignOut = () => { localStorage.removeItem('admin_logged_in'); supabase.auth.signOut({ scope: 'local' }); navigate('/admin/login') }
 
   return (
     <div className="min-h-screen flex" style={{ background: '#f9fafb' }}>

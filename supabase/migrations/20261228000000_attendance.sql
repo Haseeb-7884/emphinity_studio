@@ -21,7 +21,6 @@ create table public.attendance_networks (
   -- Narrow ranges only, so nobody can approve a whole provider by mistake.
   range cidr not null unique
     check (masklen(range) >= case family(range) when 4 then 28 else 56 end),
-  enabled boolean not null default true,
   created_at timestamptz not null default now()
 );
 

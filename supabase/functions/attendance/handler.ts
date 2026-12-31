@@ -31,6 +31,17 @@ const NOT_REGISTERED = 'This phone is not registered. Ask your admin for a regis
 const PHONE_TAKEN = 'This phone is already registered to another employee.';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
+/** The only two places where attendance opens. */
+const WIFI_PLACES: Record<string, string> = {
+  office: 'Client office Wi-Fi',
+  laptop: "Usman's laptop Wi-Fi",
+};
+const placeLabel = (place: unknown) => {
+  const key = String(place);
+  if (!Object.hasOwn(WIFI_PLACES, key)) throw new UserError('Choose one of the two Wi-Fis.');
+  return WIFI_PLACES[key];
+};
+
 const enc = new TextEncoder();
 const b64url = (b: Uint8Array) =>
   btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -80,7 +91,7 @@ export function createHandler(cfg: Config) {
     const ip = cfg.clientIp(req);
     if (!ip) return null;
     const [row] = await db`
-      select id, label from public.attendance_networks where enabled and range >>= ${ip}::text::inet limit 1`;
+      select id, label from public.attendance_networks where range >>= ${ip}::text::inet limit 1`;
     return row ?? null;
   }
 
@@ -301,12 +312,21 @@ export function createHandler(cfg: Config) {
   // deno-lint-ignore no-explicit-any
   const adminActions: Record<string, (body: any, req: Request, tx: Tx) => Promise<unknown>> = {
     async 'admin-overview'(_body, req, tx) {
-      const ip = cfg.clientIp(req);
+      const current = await officeNetwork(req, tx);
+      const networks = await tx`
+        select label, range::text, created_at from public.attendance_networks order by created_at`;
       return {
-        currentIp: ip,
-        currentNetwork: await officeNetwork(req, tx),
-        networks: await tx`
-          select id, label, range::text, enabled from public.attendance_networks order by created_at`,
+        currentIp: cfg.clientIp(req),
+        wifi: Object.entries(WIFI_PLACES).map(([place, label]) => {
+          const saved = networks.filter((n: { label: string }) => n.label === label);
+          return {
+            place,
+            label,
+            current: current?.label === label,
+            addresses: saved.map((n: { range: string }) => n.range),
+            registeredAt: saved.at(-1)?.created_at ?? null,
+          };
+        }),
         employees: await tx`
           select e.id, e.full_name, right(e.cnic, 4) as cnic_end, e.active, d.created_at as phone_registered_at
           from public.attendance_employees e
@@ -315,26 +335,29 @@ export function createHandler(cfg: Config) {
       };
     },
 
-    async 'admin-add-current-network'(body, req, tx) {
+    /** Saves the connection the admin is on now as one of the two places, replacing its old address. */
+    async 'admin-register-wifi'(body, req, tx) {
+      const label = placeLabel(body.place);
       const ip = cfg.clientIp(req);
       if (!ip) throw new UserError('The website could not read this internet address.');
       // An IPv6 connection gives every device its own address inside one /64.
-      const [row] = await tx`
-        insert into public.attendance_networks (label, range)
-        select ${String(body.label ?? '').trim()},
-          network(set_masklen(a, case family(a) when 4 then 32 else 64 end))::cidr
-        from (select ${ip}::text::inet as a) s
-        on conflict (range) do update set label = excluded.label, enabled = true
-        returning id, label, range::text`;
-      return row;
+      const [{ range }] = await tx`
+        select network(set_masklen(a, case family(a) when 4 then 32 else 64 end))::text as range
+        from (select ${ip}::text::inet as a) s`;
+      const [other] = await tx`
+        select label from public.attendance_networks where range = ${range}::text::cidr and label <> ${label}`;
+      if (other) throw new UserError(`You are on the ${other.label} now. Connect to the ${label} first.`, 409);
+      // A connection can have an IPv4 and an IPv6 address, so each kind is replaced on its own.
+      await tx`
+        delete from public.attendance_networks
+        where label = ${label} and family(range) = family(${range}::text::cidr) and range <> ${range}::text::cidr`;
+      await tx`
+        insert into public.attendance_networks (label, range) values (${label}, ${range}::text::cidr)
+        on conflict (range) do nothing`;
     },
 
-    async 'admin-set-network'(body, _req, tx) {
-      await tx`update public.attendance_networks set enabled = ${!!body.enabled} where id = ${body.id}`;
-    },
-
-    async 'admin-remove-network'(body, _req, tx) {
-      await tx`delete from public.attendance_networks where id = ${body.id}`;
+    async 'admin-remove-wifi'(body, _req, tx) {
+      await tx`delete from public.attendance_networks where label = ${placeLabel(body.place)}`;
     },
 
     async 'admin-add-employee'(body, _req, tx) {

@@ -18,4 +18,4 @@ Before staff use it: check that a request with a fake `cf-connecting-ip` header 
 the office, try one Android phone and one iPhone, and remove the test Wi-Fi.
 
 If the office internet uses both IPv4 and IPv6, a phone may be refused even on the office Wi-Fi. In that case open
-the admin page from that phone on the same Wi-Fi and press "Register this Wi-Fi" once more.
+Admin > Attendance > Office Wi-Fi from that phone on the same Wi-Fi and press Register or Update.

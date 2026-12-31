@@ -34,8 +34,7 @@ function describe(entry, names) {
   } else if (entry.table_name === 'attendance_devices') {
     return `Phone ${row.revoked_at ? 'removed' : 'registered'}: ${who}`;
   } else if (entry.action === 'UPDATE') {
-    const on = row.enabled ?? row.active;
-    detail = on ? 'turned on' : 'turned off';
+    detail = row.active ? 'turned on' : 'turned off';
   }
   return `${LOG_NAMES[entry.table_name]} ${what}: ${who} ${detail}`;
 }
@@ -55,7 +54,6 @@ export default function AdminAttendance({ getAccessToken }) {
   const [day, setDay] = useState(today());
   const [dayRecords, setDayRecords] = useState([]);
   const [log, setLog] = useState(null);
-  const [wifi, setWifi] = useState('');
   const [name, setName] = useState('');
   const [cnic, setCnic] = useState('');
   const [code, setCode] = useState(null);
@@ -102,6 +100,10 @@ export default function AdminAttendance({ getAccessToken }) {
     act(task);
   };
 
+  const registerWifi = (w) =>
+    window.confirm(`Is this device connected to the ${w.label} right now, with mobile data and VPN off?`) &&
+    act(() => call('admin-register-wifi', { place: w.place }));
+
   function saveCorrection() {
     const next = new Date(`${fix.date}T00:00:00Z`);
     next.setUTCDate(next.getUTCDate() + 1);
@@ -129,9 +131,19 @@ export default function AdminAttendance({ getAccessToken }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
-  if (!overview) return <div className="att att-wide"><h1>Attendance</h1><p>{error || 'Loading…'}</p></div>;
+  if (!overview) {
+    return (
+      <div className="att att-wide">
+        <h1>Attendance</h1>
+        {error
+          ? <p className="att-note att-bad">{error} If attendance has not been set up in Supabase yet, that has to be done first.</p>
+          : <p>Loading…</p>}
+      </div>
+    );
+  }
 
   const names = Object.fromEntries(overview.employees.map((e) => [e.id, e.full_name]));
+  const onWifi = overview.wifi.find((w) => w.current);
   const byEmployee = Object.fromEntries(dayRecords.map((r) => [r.employee_id, r]));
   const people = overview.employees.filter((e) => e.active || byEmployee[e.id]);
   const left = dayRecords.filter((r) => r.check_out_at).length;
@@ -268,23 +280,29 @@ export default function AdminAttendance({ getAccessToken }) {
         <section>
         <h2>Office Wi-Fi</h2>
         <p>
-          {overview.currentNetwork
-            ? <>You are on <strong>{overview.currentNetwork.label}</strong>.</>
-            : 'The Wi-Fi you are using now is not registered.'}
+          Attendance opens only on these two Wi-Fis. {onWifi
+            ? <>You are on the <strong>{onWifi.label}</strong> now.</>
+            : 'You are not on either of them now.'}
         </p>
-        <form className="att-row" onSubmit={submit(() => call('admin-add-current-network', { label: wifi }).then(() => setWifi('')))}>
-          <label>Name<input value={wifi} onChange={(e) => setWifi(e.target.value)} placeholder="Hassan's office" maxLength="80" required /></label>
-          <button className="att-main" disabled={busy}>Register this Wi-Fi</button>
-        </form>
-        <ul>
-          {overview.networks.map((n) => (
-            <li key={n.id}>
-              <span>{n.label} <small>{n.range}{n.enabled ? '' : ' (off)'}</small></span>
-              <button disabled={busy} onClick={() => act(() => call('admin-set-network', { id: n.id, enabled: !n.enabled }))}>{n.enabled ? 'Turn off' : 'Turn on'}</button>
-              <button disabled={busy} onClick={() => window.confirm(`Remove ${n.label}?`) && act(() => call('admin-remove-network', { id: n.id }))}>Remove</button>
-            </li>
+        <div className="att-wifi">
+          {overview.wifi.map((w) => (
+            <div key={w.place} className={`att-panel ${w.current ? 'att-wifi-on' : ''}`}>
+              <h3>{w.label}</h3>
+              <p>
+                <span className={`att-tag ${w.registeredAt ? 'att-good' : 'att-bad'}`}>{w.registeredAt ? 'Registered' : 'Not registered yet'}</span>
+                {w.current && <strong> You are here now</strong>}
+              </p>
+              {w.registeredAt && <p><small>Internet address {w.addresses.join(' and ')}, saved {dateTime(w.registeredAt)}</small></p>}
+              {!w.current && (
+                <button className="att-main" disabled={busy} onClick={() => registerWifi(w)}>
+                  {w.registeredAt ? 'Update: I am on this Wi-Fi now' : 'Register: I am on this Wi-Fi now'}
+                </button>
+              )}
+              {w.registeredAt && <button disabled={busy} onClick={() => window.confirm(`Remove the ${w.label}? Attendance will stop opening there.`) && act(() => call('admin-remove-wifi', { place: w.place }))}>Remove</button>}
+            </div>
           ))}
-        </ul>
+        </div>
+        <p><small>If attendance stops opening at the office, its internet address has changed. Connect to the office Wi-Fi, open this page and press Update.</small></p>
         </section>
       )}
 

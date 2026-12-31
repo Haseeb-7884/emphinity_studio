@@ -7,10 +7,14 @@ const env = (name: string) => {
   return value;
 };
 
+// Until the live address is set in these two secrets, attendance works only on localhost.
+const rpID = Deno.env.get('ATTENDANCE_RP_ID') || 'localhost';
+const origins = Deno.env.get('ATTENDANCE_ORIGINS') || 'http://localhost:5173,http://localhost:5174';
+
 Deno.serve(createHandler({
   sql: postgres(env('SUPABASE_DB_URL'), { prepare: false, max: 2 }),
-  rpID: env('ATTENDANCE_RP_ID'),
-  origins: env('ATTENDANCE_ORIGINS').split(',').map((o) => o.trim()),
+  rpID,
+  origins: origins.split(',').map((o) => o.trim()),
   timeZone: 'Asia/Karachi',
   // Set by Cloudflare in front of Supabase. Never use x-forwarded-for here:
   // the caller can write their own value into it.
